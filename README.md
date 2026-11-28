@@ -1,78 +1,152 @@
+# Sistem Pengajuan KP Terpadu
 
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+Aplikasi web untuk mengelola Kerja Praktik (KP) dari awal sampai akhir: pendaftaran, persetujuan berjenjang, surat pengantar, pelaksanaan (tugas, logbook, monev), laporan, sampai penilaian dan pengarsipan.
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Dibangun dengan Laravel 12. Alur mengacu pada BPMN *to-be* revisi 5. Penjelasan lengkap tiap halaman, status, dan aturan bisnis ada di [catatan.md](catatan.md).
 
-## About Laravel
+---
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+**Semua role:** login, dashboard ringkasan, notifikasi (badge belum dibaca), profil & ganti password.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+| Role | Yang bisa dilakukan |
+|---|---|
+| **Mahasiswa** | Cek prasyarat otomatis (aktif, IPK ≥ 2,75, SKS ≥ 70) · pilih kuota eksternal/internal · isi form + unggah proposal/CV · simpan **draft** · edit & kirim ulang saat revisi · unduh surat pengantar (PDF), tandai dikirim, unggah balasan · tugas KP · logbook mingguan · laporan akhir · nilai · **riwayat** semua pengiriman (diproses/ditolak/diterima) |
+| **Dosen** | Persetujuan mahasiswa wali (setujui & TTE, atau tolak: *perbaiki isian* / *tempat KP tidak sesuai*) · kuota internal · konfirmasi mahasiswa internal · bimbingan, monev, tugas · input nilai |
+| **Instansi** | Profil instansi · kuota KP eksternal · pengajuan masuk (terima/tolak) · mahasiswa KP: tugas, monev, nilai lapangan |
+| **Koordinator KP** | Periode KP · monitoring kuota & pengajuan · pre-check laporan · verifikasi & pengesahan nilai |
+| **Koordinator Prodi** | Setujui & TTE surat pengantar · riwayat surat |
+| **Dekanat** | Terbitkan surat (nomor otomatis `{urut}/UN46.3/KP/{tahun}`, TTE Dekan, PDF resmi) · arsip surat |
+| **Staff** | Arsip berkas (daftar periksa kelengkapan, kirim nilai ke SIAKAD) · data master mahasiswa/dosen/instansi |
 
-## Learning Laravel
+**Otomatis oleh sistem:** draft surat pengantar PDF, notifikasi setiap status berubah, penetapan pembimbing dan pengurangan kuota saat diterima, rekap nilai, serta perubahan status sesuai tanggal (`diterima → berjalan → penyusunan_laporan`).
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+---
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+## Alur singkat
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+```
+Koordinator KP buka periode → Instansi/Dosen input kuota (hanya di masa periode)
+→ Mahasiswa cek prasyarat → pilih kuota → isi form → Kirim
+→ Dosen wali setujui + TTE  (tolak → revisi pengajuan yang sama)
+   ├─ Eksternal: Korprodi TTE → Dekanat terbitkan → mahasiswa kirim ke instansi → balasan
+   └─ Internal : dosen pembuka kuota konfirmasi
+→ Diterima: pembimbing ditetapkan, kuota +1
+→ Tugas, logbook, monev → laporan akhir → pre-check → seminar
+→ Nilai lapangan + nilai dosen → rekap → Koordinator KP sahkan
+→ Staff arsipkan → nilai terkirim ke SIAKAD → selesai
+```
 
-## Laravel Sponsors
+### Aturan penolakan
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+- **Ditolak tempat KP** (instansi `ditolak_instansi` / dosen pembuka kuota `ditolak_dosen`) adalah keputusan akhir. Mahasiswa mendaftar lagi dengan pengajuan baru, dan tempat yang menolak terkunci permanen.
+- **Dikembalikan dosen wali** tidak membuat pengajuan baru. *Perbaiki isian* boleh di tempat yang sama. *Tempat KP tidak sesuai* mewajibkan memilih tempat lain (hanya untuk pengajuan itu).
+- Mahasiswa hanya punya **satu pengajuan dalam proses**. Ia bisa mendaftar lagi setelah ada keputusan akhir.
+- Setiap kali **Kirim** dicatat di tabel `pengiriman_pengajuan`, sehingga halaman Riwayat menampilkan satu kartu per pengiriman.
 
-### Premium Partners
+---
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+## Teknologi
 
-## Contributing
+- PHP 8.2, Laravel 12
+- Blade + Tailwind CSS (CDN)
+- MySQL (atau SQLite)
+- [barryvdh/laravel-dompdf](https://github.com/barryvdh/laravel-dompdf) untuk PDF surat pengantar
+- Notifikasi database Laravel (tabel `notifications`)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+---
 
-## Code of Conduct
+## Instalasi
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
 
-## Security Vulnerabilities
+Atur koneksi database di `.env`, misalnya:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```env
+APP_NAME="Sistem Pengajuan KP"
+DB_CONNECTION=mysql
+DB_DATABASE=pengajuan_kp
+DB_USERNAME=root
+DB_PASSWORD=
+```
 
-## License
+Lalu buat tabel, isi data demo, dan tautkan folder penyimpanan berkas:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
-==============================================================================
+```bash
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-# pengajuan-kp
+Buka http://localhost:8000.
 
->>>>>>> 7fa20b751729fad28c7fe88f179acb0041fb4f09
->>>>>>>
->>>>>>
->>>>>
->>>>
->>>
->>
+> Database yang sudah ada cukup diperbarui dengan `php artisan migrate`. `php artisan migrate:fresh --seed` **menghapus semua data** lalu mengisi ulang data demo.
+
+### Status otomatis berdasarkan tanggal
+
+```bash
+php artisan kp:perbarui-status   # jalankan manual
+php artisan schedule:work        # atau biarkan scheduler berjalan (setiap hari 00:05)
+```
+
+---
+
+## Akun demo
+
+Semua akun memakai password **`password`**.
+
+| Peran | Email |
+|---|---|
+| Koordinator KP | koordinator.kp@kampus.ac.id |
+| Koordinator Prodi | koordinator.prodi@kampus.ac.id |
+| Dekanat | dekanat@kampus.ac.id |
+| Staff | staff@kampus.ac.id |
+| Dosen | andi@kampus.ac.id, siti@kampus.ac.id, budi@kampus.ac.id |
+| Instansi | kominfo@instansi.test, hrd@solusidigital.test, admin@kreatifmedia.test |
+| Mahasiswa | intan@, vina@, jordan@, rohman@, dewi@, fajar@ + `student.kampus.ac.id` |
+
+Skenario yang sudah disiapkan seeder:
+
+| Mahasiswa | Keadaan |
+|---|---|
+| Rohman | Belum mendaftar, bisa mencoba dari awal |
+| Dewi, Fajar | Tidak lolos prasyarat |
+| Jordan | Menunggu persetujuan dosen wali (Bu Siti) |
+| Intan | KP eksternal sedang berjalan |
+| Vina | KP internal selesai (Pak Andi merangkap dosen wali dan pembimbing lapangan) |
+
+---
+
+## Struktur penting
+
+```
+app/
+├─ Http/Controllers/
+│  ├─ Mahasiswa/        PengajuanController (daftar, draft, riwayat), KpController (surat, tugas, logbook, laporan, nilai)
+│  ├─ Dosen/            Persetujuan, KuotaInternal, Konfirmasi, Bimbingan
+│  ├─ Instansi/         Profil, Kuota, Pengajuan, Mahasiswa
+│  ├─ Koordinator/      PeriodeKp, Monitoring, Precheck, Verifikasi
+│  ├─ KoordinatorProdi/ Surat
+│  ├─ Dekanat/          Surat (terbit & arsip)
+│  ├─ Staff/            Arsip, Master
+│  └─ Dashboard, Notifikasi, Profil, SuratPdf
+├─ Models/              PengajuanKp, KuotaKp, PeriodeKp, Persetujuan, SuratPengantar,
+│                       PengirimanPengajuan, TugasKp, Logbook, Monev, ...
+└─ Support/
+   ├─ AlurKp.php           logika diterima/ditolak instansi (kuota, pembimbing, notifikasi)
+   ├─ Notifikasi.php       kirim notifikasi ke user / role
+   ├─ RiwayatPengajuan.php timeline & kartu per pengiriman
+   └─ SuratPdf.php         buat PDF surat pengantar
+database/
+├─ migrations/          26 migration (users, kuota, pengajuan, persetujuan, surat, nilai, ...)
+└─ seeders/             PenggunaSeeder, KuotaSeeder, PengajuanDemoSeeder
+resources/views/        Blade per role (mahasiswa/, dosen/, instansi/, koordinator/, korprodi/, dekanat/, staff/)
+routes/web.php          route per role dengan middleware role:xxx
+routes/console.php      perintah kp:perbarui-status + jadwal harian
+catatan.md              dokumentasi lengkap halaman, status, dan aturan bisnis
+```
